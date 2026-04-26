@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaCrAh - Fitness Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --ml-yellow: #FFF159;
+            --tk-black: #000000;
+            --ton-white: #FFFFFF;
+        }
+        body { background-color: #000; font-family: 'Inter', sans-serif; overflow-x: hidden; color: white; }
+        
+        .modern-table-container {
+            overflow-x: auto;
+            background: #111;
+            border-radius: 15px;
+            border: 1px solid #333;
+        }
+        .modern-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        .modern-table th {
+            background: #1a1a1a;
+            color: #3b82f6;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 1px;
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid #222;
+        }
+        .modern-table td {
+            padding: 12px;
+            font-size: 13px;
+            border-bottom: 1px solid #222;
+        }
+        .status-badge {
+            background: #10b981;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .carousel { overflow: hidden; position: relative; height: 80px; }
+        .carousel-inner { display: flex; transition: transform 0.5s ease-in-out; height: 100%; }
+        .carousel-item { min-width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-weight: bold; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; color: black; }
+        .hidden { display: none !important; }
+        .stat-card { background: #1a1a1a; padding: 15px; border-radius: 12px; border: 1px solid #333; text-align: center; }
+        .wa-float { position: fixed; bottom: 20px; right: 20px; background: #00d300; color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 2px 2px 10px rgba(0,0,0,0.3); z-index: 99; }
+        #routeCanvas { background: #0a0a0a; border-radius: 15px; width: 100%; height: 180px; border: 1px solid #2563eb; }
+        .training-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .training-table tr { background: #1a1a1a; }
+        .training-table td { padding: 12px; font-size: 14px; }
+        .training-table td:first-child { border-radius: 10px 0 0 10px; font-weight: bold; color: #3b82f6; width: 80px; }
+        .training-table td:last-child { border-radius: 0 10px 10px 0; text-align: center; }
+        .checkbox-custom { width: 20px; height: 20px; accent-color: #22c55e; cursor: pointer; }
+        .summary-table { width: 100%; color: #333; margin: 15px 0; }
+        .summary-table td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+        .summary-table td:last-child { text-align: right; font-weight: bold; }
+        
+        /* Estilo para o aviso de alarme */
+        .alarm-status { font-size: 10px; color: #10b981; font-weight: bold; text-transform: uppercase; margin-top: 4px; display: block; }
+    </style>
+</head>
+<body>
+
+    <!-- Carrossel de Anúncios -->
+    <div class="carousel" id="adCarousel">
+        <div class="carousel-inner" id="carouselInner">
+            <a href="https://meli.la/1gjezpb" target="_blank" class="carousel-item" style="background: var(--ml-yellow); color: #333;">
+                <img src="https://http2.mlstatic.com/frontend-assets/ml-web-navigation/ui-navigation/5.21.22/mercadolibre/logo__large_plus.png" alt="ML" style="height: 30px;">
+            </a>
+            <a href="https://vt.tiktok.com/ZS9NkbfKDPhbw-AyMQH" target="_blank" class="carousel-item" style="background: var(--tk-black); color: white;">
+                <span><i class="fab fa-tiktok"></i> TikTok Shop 🛍️</span>
+            </a>
+            <a href="https://ton.com.br/catalogo/?referrer=DD17C533-89BA-4BF9-86BC-9BC1968E0F0E" target="_blank" class="carousel-item" style="background: var(--ton-white); color: #00d300;">
+                <span class="font-bold">Ton <span style="color:black">Stone 💚</span></span>
+            </a>
+        </div>
+    </div>
+
+    <div class="p-4">
+        <!-- Painel Principal -->
+        <div class="bg-blue-600 rounded-3xl p-6 text-white text-center mb-4 shadow-lg">
+            <h2 class="text-sm opacity-80 uppercase tracking-widest">Distância Total</h2>
+            <div class="text-6xl font-bold my-2"><span id="km">0.00</span> <small class="text-lg">km</small></div>
+            <div class="flex justify-around mt-4">
+                <div><p class="text-xs opacity-70">Tempo</p><p class="text-xl font-bold" id="time">00:00:00</p></div>
+                <div><p class="text-xs opacity-70">Ritmo</p><p class="text-xl font-bold" id="pace">0'00''</p></div>
+            </div>
+        </div>
+
+        <!-- Traçado Real-Time -->
+        <div id="routeMapContainer" class="mb-4 hidden">
+            <p class="text-blue-400 text-xs mb-1 ml-1 font-bold uppercase">Traçado do Percurso</p>
+            <canvas id="routeCanvas"></canvas>
+        </div>
+
+        <!-- Métricas Secundárias -->
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="stat-card"><i class="fas fa-walking text-orange-500 mb-1"></i><p class="text-gray-500 text-xs">Passos</p><p class="text-lg font-bold" id="steps">0</p></div>
+            <div class="stat-card"><i class="fas fa-fire text-red-500 mb-1"></i><p class="text-gray-500 text-xs">Calorias</p><p class="text-lg font-bold" id="kcal">0</p></div>
+            <div class="stat-card"><i class="fas fa-mountain text-blue-500 mb-1"></i><p class="text-gray-500 text-xs">Elevação</p><p class="text-lg font-bold" id="ele">0m</p></div>
+            <div class="stat-card"><i class="fas fa-heartbeat text-pink-500 mb-1"></i><p class="text-gray-500 text-xs">BPM</p><p class="text-lg font-bold" id="bpm">--</p></div>
+        </div>
+
+        <!-- Tabela de Treino Cronograma -->
+        <div class="mb-8">
+            <h3 class="text-blue-400 font-bold text-sm mb-3 uppercase tracking-wider">Cronograma Semanal</h3>
+            <div class="overflow-hidden">
+                <table class="training-table">
+                    <tbody id="trainingBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Água e Alarme -->
+        <div class="space-y-4 mb-8">
+            <div class="bg-zinc-900 p-4 rounded-2xl flex justify-between items-center border border-zinc-800 shadow-inner">
+                <div>
+                    <h3 class="text-blue-400 font-bold text-sm uppercase">Hidratação</h3>
+                    <p class="text-2xl font-black"><span id="waterValue">0.00</span> L</p>
+                    <span class="alarm-status"><i class="fas fa-bell"></i> Alarme 3h Ativo</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="addWater(0.25)" class="bg-blue-600 p-3 rounded-xl font-bold active:scale-90 transition">+</button>
+                    <button onclick="resetWater()" class="bg-zinc-700 p-3 rounded-xl text-xs">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controles -->
+        <div class="flex justify-center gap-4 mb-10">
+            <button id="startBtn" onclick="requestGpsPermission()" class="bg-green-500 w-full py-4 rounded-2xl font-black text-lg shadow-lg">INICIAR CORRIDA 👟</button>
+            <button id="stopBtn" onclick="stopTracking()" class="bg-red-500 w-full py-4 rounded-2xl font-black text-lg hidden">PARAR TREINO 🏁</button>
+        </div>
+
+        <!-- HISTÓRICO MODERNO -->
+        <div class="mb-20">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fas fa-history text-blue-500"></i> Histórico Detalhado
+                </h3>
+                <button onclick="clearHistory()" class="text-xs bg-red-900/30 text-red-500 px-3 py-1 rounded-lg border border-red-500/50 active:bg-red-600 active:text-white transition">
+                    LIMPAR HISTÓRICO
+                </button>
+            </div>
+            <div class="modern-table-container">
+                <table class="modern-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Distância</th>
+                            <th>Tempo</th>
+                            <th>Ritmo</th>
+                            <th>Passos</th>
+                            <th>Calorias</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <!-- Gerado via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RESUMO FINAL -->
+    <div id="modalSummary" class="modal-overlay hidden">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm shadow-2xl text-black">
+            <div class="text-center mb-4">
+                <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <i class="fas fa-medal text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-black">Treino Concluído!</h2>
+            </div>
+            
+            <table class="summary-table">
+                <tr><td>Distância</td><td id="sumKm">0.00 km</td></tr>
+                <tr><td>Tempo Total</td><td id="sumTime">00:00:00</td></tr>
+                <tr><td>Ritmo Médio</td><td id="sumPace">0'00''</td></tr>
+                <tr><td>Passos</td><td id="sumSteps">0</td></tr>
+                <tr><td>Calorias</td><td id="sumKcal">0 kcal</td></tr>
+            </table>
+
+            <button onclick="saveAndReset()" class="w-full bg-green-500 text-white py-4 rounded-2xl font-bold shadow-lg">SALVAR E ZERAR</button>
+        </div>
+    </div>
+
+    <!-- MODAL APOIO (MERCADO PAGO) -->
+    <div id="modalSupport" class="modal-overlay hidden">
+        <div class="bg-white p-8 rounded-3xl w-full max-w-xs text-center text-black">
+            <div class="text-blue-600 text-5xl mb-4"><i class="fas fa-heart"></i></div>
+            <h2 class="text-xl font-black mb-2">Apoie o SaCrAh!</h2>
+            <p class="text-gray-600 text-sm mb-6">Sua doação ajuda a manter o App e o GPS sempre atualizados e gratuitos.</p>
+            <a href="https://mpago.la/2JiKXDy" target="_blank" onclick="closeSupport()" class="block w-full bg-blue-600 text-white py-3 rounded-xl font-bold mb-3">APOIAR VIA MERCADO PAGO</a>
+            <button onclick="closeSupport()" class="text-gray-400 text-xs uppercase font-bold">Talvez depois</button>
+        </div>
+    </div>
+
+    <!-- MODAL ALARME DE ÁGUA -->
+    <div id="modalWaterAlarm" class="modal-overlay hidden">
+        <div class="bg-white p-8 rounded-3xl w-full max-w-xs text-center text-black border-4 border-blue-500">
+            <div class="text-blue-500 text-6xl mb-4 animate-bounce"><i class="fas fa-tint"></i></div>
+            <h2 class="text-2xl font-black mb-2">HORA DE HIDRATAR!</h2>
+            <p class="text-gray-600 mb-6 font-bold">Já se passaram 3 horas. Beba água para manter seu corpo em alta performance!</p>
+            <button onclick="confirmWaterAlarm()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-black text-lg shadow-lg">BEBI ÁGUA 💧</button>
+        </div>
+    </div>
+
+    <!-- Modais de registro/GPS -->
+    <div id="modalRegister" class="modal-overlay hidden">
+        <div class="bg-white p-8 rounded-3xl w-full max-w-xs text-center">
+            <h2 class="text-2xl font-black mb-4 text-black">SaCrAh Fitness</h2>
+            <input type="text" id="regName" placeholder="Seu Nome" class="w-full border p-3 rounded-xl mb-4 text-black">
+            <button onclick="handleRegister()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold">CADASTRAR🏃🏾‍♀️</button>
+        </div>
+    </div>
+
+    <div id="modalGps" class="modal-overlay hidden">
+        <div class="bg-white p-6 rounded-3xl text-center text-black">
+            <h2 class="font-bold mb-4">Ativar Localização?</h2>
+            <button onclick="confirmGps()" class="bg-blue-600 text-white px-8 py-2 rounded-lg font-bold">SIM</button>
+        </div>
+    </div>
+
+    <a href="https://wa.me/message/3IQTUCLVUNOEF1" target="_blank" class="wa-float"><i class="fab fa-whatsapp"></i></a>
+
+    <!-- Áudio de Alarme -->
+    <audio id="alarmSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+
+    <script>
+        let watchID = null, startTime, timerInterval, totalDistance = 0, lastCoords = null, isTracking = false;
+        let routePoints = []; 
+        let waterConsumed = parseFloat(localStorage.getItem('waterConsumed') || 0);
+        
+        // --- CONFIGURAÇÃO DO ALARME ---
+        const ALARM_INTERVAL = 3 * 60 * 60 * 1000; // 3 Horas em milissegundos
+
+        const trainingData = [
+            { day: "SEG", task: "Corrida 5km" },
+            { day: "TER", task: "HIIT Intenso" },
+            { day: "QUA", task: "Caminhada 40m" },
+            { day: "QUI", task: "Superior/Core" },
+            { day: "SEX", task: "Tiros 200m" },
+            { day: "SAB", task: "Treino Longo" },
+            { day: "DOM", task: "Yoga/Descanso" }
+        ];
+
+        window.onload = () => {
+            if (!localStorage.getItem('registered')) document.getElementById('modalRegister').classList.remove('hidden');
+            document.getElementById('waterValue').innerText = waterConsumed.toFixed(2);
+            renderHistory();
+            renderTrainingTable();
+            startCarousel();
+            initWaterAlarm(); // Inicia o monitoramento do alarme
+        };
+
+        // --- LÓGICA DO ALARME DE ÁGUA ---
+        function initWaterAlarm() {
+            if (!localStorage.getItem('lastWaterTime')) {
+                localStorage.setItem('lastWaterTime', Date.now());
+            }
+            setInterval(checkWaterAlarm, 60000); // Verifica a cada minuto
+            checkWaterAlarm(); // Verifica ao carregar
+        }
+
+        function checkWaterAlarm() {
+            const lastTime = parseInt(localStorage.getItem('lastWaterTime'));
+            const currentTime = Date.now();
+            if (currentTime - lastTime >= ALARM_INTERVAL) {
+                showWaterAlarm();
+            }
+        }
+
+        function showWaterAlarm() {
+            document.getElementById('modalWaterAlarm').classList.remove('hidden');
+            const sound = document.getElementById('alarmSound');
+            sound.play().catch(e => console.log("Áudio bloqueado pelo navegador até interação"));
+            
+            // Notificação do Navegador (se permitido)
+            if (Notification.permission === "granted") {
+                new Notification("SaCrAh Fitness: HORA DA ÁGUA! 💧", {
+                    body: "Beba água para manter seu corpo hidratado.",
+                    icon: "https://cdn-icons-png.flaticon.com/512/3105/3105807.png"
+                });
+            } else if (Notification.permission !== "denied") {
+                Notification.requestPermission();
+            }
+        }
+
+        function confirmWaterAlarm() {
+            localStorage.setItem('lastWaterTime', Date.now());
+            document.getElementById('modalWaterAlarm').classList.add('hidden');
+            const sound = document.getElementById('alarmSound');
+            sound.pause();
+            sound.currentTime = 0;
+            addWater(0.25); // Adiciona um copo automaticamente ao confirmar
+        }
+
+        // --- RESTANTE DAS FUNÇÕES ORIGINAIS ---
+        function startCarousel() {
+            let idx = 0;
+            setInterval(() => {
+                idx = (idx + 1) % 3;
+                const inner = document.getElementById('carouselInner');
+                if(inner) inner.style.transform = `translateX(-${idx * 100}%)`;
+            }, 3000);
+        }
+
+        function renderTrainingTable() {
+            const savedProgress = JSON.parse(localStorage.getItem('training_progress') || '{}');
+            document.getElementById('trainingBody').innerHTML = trainingData.map((t, index) => `
+                <tr>
+                    <td>${t.day}</td>
+                    <td class="text-gray-300">${t.task}</td>
+                    <td><input type="checkbox" class="checkbox-custom" ${savedProgress[index] ? 'checked' : ''} onclick="toggleTask(${index})"></td>
+                </tr>
+            `).join('');
+        }
+
+        function toggleTask(index) {
+            const savedProgress = JSON.parse(localStorage.getItem('training_progress') || '{}');
+            savedProgress[index] = !savedProgress[index];
+            localStorage.setItem('training_progress', JSON.stringify(savedProgress));
+        }
+
+        function requestGpsPermission() { document.getElementById('modalGps').classList.remove('hidden'); }
+        
+        function confirmGps() { 
+            document.getElementById('modalGps').classList.add('hidden'); 
+            startTracking(); 
+            setTimeout(() => {
+                document.getElementById('modalSupport').classList.remove('hidden');
+            }, 1500);
+        }
+
+        function closeSupport() {
+            document.getElementById('modalSupport').classList.add('hidden');
+        }
+
+        function clearHistory() {
+            if(confirm("Deseja realmente apagar todo o histórico de treinos?")) {
+                localStorage.removeItem('fitness_history');
+                renderHistory();
+            }
+        }
+
+        function startTracking() {
+            isTracking = true; startTime = Date.now(); totalDistance = 0; routePoints = [];
+            document.getElementById('startBtn').classList.add('hidden');
+            document.getElementById('stopBtn').classList.remove('hidden');
+            document.getElementById('routeMapContainer').classList.remove('hidden');
+            timerInterval = setInterval(updateTimer, 1000);
+            
+            watchID = navigator.geolocation.watchPosition(pos => {
+                const { latitude, longitude, speed, altitude } = pos.coords;
+                if (lastCoords) {
+                    const d = calculateDistance(lastCoords.lat, lastCoords.lon, latitude, longitude);
+                    if (d > 0.003) { 
+                        totalDistance += d;
+                        routePoints.push({lat: latitude, lon: longitude});
+                        drawRoute();
+                    }
+                } else { routePoints.push({lat: latitude, lon: longitude}); }
+                lastCoords = {lat: latitude, lon: longitude};
+                updateDisplay(speed, altitude);
+            }, null, { enableHighAccuracy: true });
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2-lat1) * Math.PI / 180;
+            const dLon = (lon2-lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        function updateDisplay(speed, alt) {
+            document.getElementById('km').innerText = totalDistance.toFixed(2);
+            document.getElementById('steps').innerText = Math.floor(totalDistance * 1320);
+            document.getElementById('kcal').innerText = Math.floor(totalDistance * 65);
+            document.getElementById('ele').innerText = Math.floor(alt || 0) + "m";
+            document.getElementById('bpm').innerText = Math.floor(80 + Math.random() * 40);
+            
+            if (speed > 0.5) {
+                const paceMin = 60 / (speed * 3.6);
+                const m = Math.floor(paceMin), s = Math.floor((paceMin - m) * 60);
+                document.getElementById('pace').innerText = `${m}'${String(s).padStart(2,'0')}''`;
+            }
+        }
+
+        function updateTimer() {
+            const diff = Date.now() - startTime;
+            const h = Math.floor(diff / 3600000), m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
+            document.getElementById('time').innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+
+        function drawRoute() {
+            const canvas = document.getElementById('routeCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+            if (routePoints.length < 2) return;
+            const lats = routePoints.map(p => p.lat), lons = routePoints.map(p => p.lon);
+            const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLon = Math.min(...lons), maxLon = Math.max(...lons);
+            const padding = 20, w = canvas.width - padding*2, h = canvas.height - padding*2;
+            const scale = Math.min(w/(maxLon-minLon || 0.00001), h/(maxLat-minLat || 0.00001));
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            ctx.beginPath(); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 3;
+            routePoints.forEach((p, i) => {
+                const x = padding + (p.lon - minLon) * scale;
+                const y = canvas.height - (padding + (p.lat - minLat) * scale);
+                if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+            });
+            ctx.stroke();
+        }
+
+        function stopTracking() {
+            isTracking = false;
+            navigator.geolocation.clearWatch(watchID);
+            clearInterval(timerInterval);
+            document.getElementById('sumKm').innerText = totalDistance.toFixed(2) + " km";
+            document.getElementById('sumTime').innerText = document.getElementById('time').innerText;
+            document.getElementById('sumSteps').innerText = document.getElementById('steps').innerText;
+            document.getElementById('sumKcal').innerText = document.getElementById('kcal').innerText;
+            document.getElementById('sumPace').innerText = document.getElementById('pace').innerText;
+            document.getElementById('modalSummary').classList.remove('hidden');
+        }
+
+        function saveAndReset() {
+            const history = JSON.parse(localStorage.getItem('fitness_history') || '[]');
+            const newEntry = {
+                date: new Date().toLocaleDateString('pt-BR'),
+                km: totalDistance.toFixed(2),
+                time: document.getElementById('time').innerText,
+                pace: document.getElementById('pace').innerText,
+                steps: document.getElementById('steps').innerText,
+                kcal: document.getElementById('kcal').innerText,
+                status: "BOM ✅"
+            };
+            history.unshift(newEntry);
+            localStorage.setItem('fitness_history', JSON.stringify(history));
+            location.reload();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('fitness_history') || '[]');
+            const body = document.getElementById('historyBody');
+            if (history.length === 0) {
+                body.innerHTML = '<tr><td colspan="7" class="text-center text-gray-500 py-4">Nenhum treino registrado.</td></tr>';
+                return;
+            }
+            body.innerHTML = history.map(item => `
+                <tr>
+                    <td>${item.date}</td>
+                    <td class="font-bold">${item.km} km</td>
+                    <td>${item.time}</td>
+                    <td>${item.pace}</td>
+                    <td>${item.steps}</td>
+                    <td>${item.kcal}</td>
+                    <td><span class="status-badge">${item.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function handleRegister() {
+            const name = document.getElementById('regName').value;
+            if(name) {
+                localStorage.setItem('registered', name);
+                document.getElementById('modalRegister').classList.add('hidden');
+            }
+        }
+
+        function addWater(val) {
+            waterConsumed += val;
+            localStorage.setItem('waterConsumed', waterConsumed);
+            document.getElementById('waterValue').innerText = waterConsumed.toFixed(2);
+        }
+
+        function resetWater() {
+            waterConsumed = 0;
+            localStorage.setItem('waterConsumed', 0);
+            document.getElementById('waterValue').innerText = "0.00";
+        }
+    </script>
+</body>
+</html>
